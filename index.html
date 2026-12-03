@@ -22,7 +22,128 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="app">
+  <!-- ============ Landing page — shown first, before any sign-in. The
+       actual app below is unchanged; "Get Started" just reveals it and
+       runs the exact same initAuth() flow it always has. ============ -->
+  <div class="landing" id="landingView">
+    <header class="landing__nav">
+      <span class="landing__brand">Drive Tracker</span>
+      <nav class="landing__nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+      </nav>
+      <button class="btn btn--start landing__nav-cta" id="landingNavCta" type="button">Get Started</button>
+    </header>
+
+    <section class="landing__hero">
+      <div class="landing__hero-copy">
+        <p class="landing__eyebrow">Free · works in any browser</p>
+        <h1 class="landing__heading">Track every drive. Share it live with your crew.</h1>
+        <p class="landing__intro">
+          Real-time GPS trip tracking, a map you can share live with a
+          group, a leaderboard, and a friends system — all in one
+          installable web app. No app store, no account required to try it.
+        </p>
+        <div class="landing__actions">
+          <button class="btn btn--start btn--block landing__cta" id="landingGetStartedBtn" type="button">Get Started — it's free</button>
+          <a class="btn btn--ghost btn--block" href="demo/drive-tracker-demo.mp4" data-open-demo>Watch demo</a>
+        </div>
+      </div>
+      <div class="landing__hero-visual" aria-hidden="true">
+        <div class="phone-frame">
+          <img src="assets/hero-tracker.png" alt="" loading="eager">
+        </div>
+      </div>
+    </section>
+
+    <section class="landing__features" id="features">
+      <h2 class="landing__section-title">Everything you need for a drive</h2>
+      <div class="landing__feature-grid">
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8" /><path d="M12 13 15.5 9.5M8 13a4 4 0 0 1 4-4" /></svg>
+          </span>
+          <h3>Live GPS tracking</h3>
+          <p>A real-time speedometer, distance, average and top speed, and a 10-minute speed chart while you drive.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 20 3 17.5V5L9 7.5l6-2.5 6 2.5v12.5L15 20l-6-2.5Z" /><path d="M9 7.5v12.5M15 5v12.5" /></svg>
+          </span>
+          <h3>Live group sharing</h3>
+          <p>Create or join a group by invite code and see everyone's position on the map in real time.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="12" width="4" height="8" rx="1" /><rect x="10" y="7" width="4" height="13" rx="1" /><rect x="16" y="3" width="4" height="17" rx="1" /></svg>
+          </span>
+          <h3>Leaderboard</h3>
+          <p>Ranked by distance, top speed, or trip count — this week, this month, or all time.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="9" r="4" /><path d="M3 20c0-3.9 3.1-7 7-7s7 3.1 7 7" /><path d="M18 8v4M20 10h-4" /></svg>
+          </span>
+          <h3>Friends &amp; drive invites</h3>
+          <p>Search a username, send a friend request, and invite a friend for a drive with one tap.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17h.01" /></svg>
+          </span>
+          <h3>Hazard reports</h3>
+          <p>Flag police, hazards, accidents, or traffic — visible to your group for 30 minutes.</p>
+        </article>
+        <article class="feature-card">
+          <span class="feature-card__icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3" /><path d="M9 18h6" /></svg>
+          </span>
+          <h3>Install like an app</h3>
+          <p>Add it to your home screen on iOS or Android — a real icon, full-screen, no app store needed.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="landing__how" id="how-it-works">
+      <h2 class="landing__section-title">How it works</h2>
+      <div class="landing__steps">
+        <div class="landing__step">
+          <span class="landing__step-num">1</span>
+          <h3>Sign in as a guest</h3>
+          <p>No form to fill out — tap Get Started and you're in, with a random username assigned automatically.</p>
+        </div>
+        <div class="landing__step">
+          <span class="landing__step-num">2</span>
+          <h3>Start a trip or join a group</h3>
+          <p>Track a drive solo, or create/join a group to share your live location with friends.</p>
+        </div>
+        <div class="landing__step">
+          <span class="landing__step-num">3</span>
+          <h3>Compare notes</h3>
+          <p>Every trip saves to your history and the group leaderboard — distance, top speed, trip count.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing__install">
+      <h2 class="landing__install-heading">Free, and installable in 10 seconds</h2>
+      <p class="landing__install-text">
+        No account required to try it, no app store listing to wait on.
+        Open it in Safari or Chrome, tap Get Started, and optionally add
+        it to your home screen for a full-screen, app-like experience.
+      </p>
+      <button class="btn btn--start btn--block landing__install-cta" id="landingInstallCta" type="button">Get Started — it's free</button>
+    </section>
+
+    <footer class="landing__footer">
+      <p>
+        <a href="https://github.com/IRONIC0305/drive-tracker" target="_blank" rel="noopener">GitHub</a>
+        &middot; Built by <a href="https://ironic0305.github.io/portfolio/" target="_blank" rel="noopener">Swapnil Sarkar</a>
+      </p>
+    </footer>
+  </div>
+
+  <main class="app" id="appRoot" hidden>
     <header class="app__header">
       <h1 class="app__title">Drive Tracker</h1>
       <button id="logoutBtn" class="app__logout" type="button" hidden>Log out</button>
