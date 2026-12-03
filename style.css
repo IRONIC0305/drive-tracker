@@ -672,3 +672,141 @@ body {
   background: rgba(22, 24, 28, 0.85); border: 1px solid var(--border); color: #EDEDEA;
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
+
+/* ============================================================================
+   LANDING PAGE — light background + navy + amber (Drive Tracker's own
+   accent colour, for brand consistency), scoped entirely under .landing so
+   it never touches the app's dark theme tokens above. Shown first, before
+   any sign-in; "Get Started" hides this and reveals #appRoot unchanged.
+   ============================================================================ */
+
+.landing {
+  --l-bg: #FFFFFF;
+  --l-bg-alt: #F6F7FB;
+  --l-navy: #141B2E;
+  --l-accent: #E0A542;
+  --l-accent-ink: #141B2E;
+  --l-text: #141B2E;
+  --l-muted: #6B7280;
+  --l-border: #E5E7EB;
+
+  background: var(--l-bg);
+  color: var(--l-text);
+  font-family: var(--font-ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.landing .icon { width: 22px; height: 22px; }
+
+.landing__nav {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; padding: 18px 20px;
+  background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--l-border);
+}
+.landing__brand { font-weight: 800; font-size: 1.05rem; color: var(--l-navy); letter-spacing: -0.01em; }
+.landing__nav-links { display: none; gap: 26px; font-size: 0.92rem; font-weight: 600; }
+.landing__nav-links a { color: var(--l-muted); text-decoration: none; }
+.landing__nav-links a:hover { color: var(--l-navy); }
+.landing__nav-cta { min-height: 40px; padding: 0 18px; font-size: 0.85rem; }
+
+@media (min-width: 720px) {
+  .landing__nav-links { display: flex; }
+}
+
+.landing__hero {
+  max-width: 1120px; margin: 0 auto;
+  padding: 56px 20px 64px;
+  display: flex; flex-direction: column; gap: 40px;
+}
+.landing__eyebrow {
+  font-family: var(--font-num); font-size: 0.82rem; font-weight: 700; color: var(--l-accent);
+  margin: 0 0 16px; text-transform: uppercase; letter-spacing: 0.04em;
+}
+.landing__heading {
+  font-size: clamp(2.2rem, 7vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em;
+  line-height: 1.08; margin: 0 0 20px; color: var(--l-navy);
+}
+.landing__intro { font-size: 1.05rem; color: var(--l-muted); max-width: 48ch; margin: 0 0 30px; }
+.landing__actions { display: flex; flex-direction: column; gap: 12px; max-width: 360px; }
+
+.landing__hero-visual { display: flex; justify-content: center; }
+.phone-frame {
+  width: 100%; max-width: 300px;
+  background: #16181C; border-radius: 32px; padding: 10px;
+  border: 1px solid var(--l-border);
+  box-shadow: 0 24px 60px -24px rgba(20, 27, 46, 0.35);
+}
+.phone-frame img { display: block; width: 100%; border-radius: 22px; }
+
+@media (min-width: 860px) {
+  .landing__hero { flex-direction: row; align-items: center; padding-top: 88px; padding-bottom: 96px; }
+  .landing__hero-copy { flex: 1; }
+  .landing__hero-visual { flex: 1; }
+  .landing__actions { flex-direction: row; max-width: none; }
+  .landing__actions .btn--block { width: auto; }
+}
+
+.landing .btn--block { width: 100%; }
+
+/* .btn--ghost normally reads the dark theme's near-white --text/--border —
+   invisible on this page's white background, so it's overridden here. */
+.landing .btn--ghost { color: var(--l-navy); border-color: var(--l-border); }
+.landing .btn--ghost:hover { border-color: var(--l-muted); }
+
+.landing__features, .landing__how {
+  max-width: 1120px; margin: 0 auto; padding: 56px 20px;
+  border-top: 1px solid var(--l-border);
+}
+.landing__section-title {
+  font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; color: var(--l-navy);
+  text-align: center; margin: 0 0 40px; letter-spacing: -0.01em;
+}
+
+.landing__feature-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 640px) { .landing__feature-grid { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 960px) { .landing__feature-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.feature-card {
+  background: var(--l-bg-alt); border: 1px solid var(--l-border); border-radius: 16px; padding: 26px;
+}
+.feature-card__icon {
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 12px; margin-bottom: 16px;
+  background: rgba(224, 165, 66, 0.14); color: var(--l-accent-ink);
+}
+.feature-card h3 { font-size: 1.02rem; font-weight: 700; margin: 0 0 8px; color: var(--l-navy); }
+.feature-card p { margin: 0; color: var(--l-muted); font-size: 0.9rem; }
+
+.landing__steps { display: grid; gap: 28px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .landing__steps { grid-template-columns: repeat(3, 1fr); } }
+
+.landing__step { text-align: left; }
+.landing__step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--l-navy); color: #fff; font-weight: 800; font-size: 0.95rem;
+  margin-bottom: 14px;
+}
+.landing__step h3 { font-size: 1rem; font-weight: 700; margin: 0 0 8px; color: var(--l-navy); }
+.landing__step p { margin: 0; color: var(--l-muted); font-size: 0.9rem; }
+
+.landing__install {
+  background: var(--l-navy); color: #fff;
+  padding: 64px 20px; text-align: center;
+}
+.landing__install-heading {
+  font-size: clamp(1.5rem, 4vw, 2.1rem); font-weight: 800; margin: 0 0 16px; letter-spacing: -0.01em;
+}
+.landing__install-text {
+  color: rgba(255, 255, 255, 0.72); max-width: 52ch; margin: 0 auto 28px; font-size: 0.98rem;
+}
+.landing__install-cta { max-width: 320px; margin: 0 auto; }
+
+.landing__footer {
+  text-align: center; padding: 28px 20px; color: var(--l-muted); font-size: 0.85rem;
+}
+.landing__footer a { color: var(--l-navy); font-weight: 700; text-decoration: none; }
+.landing__footer a:hover { text-decoration: underline; }

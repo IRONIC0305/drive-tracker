@@ -3232,7 +3232,33 @@ async function initAuth() {
   });
 }
 
-initAuth();
+// ============================================================================
+// LANDING PAGE — shown first, before any sign-in. Purely a front door:
+// "Get Started" (or the install-section CTA) just hides this and reveals
+// the app exactly as it always worked — initAuth() itself is untouched.
+// A returning visitor who already has a session skips the landing page
+// entirely and goes straight into the app, same as before this existed.
+// ============================================================================
+
+const landingViewEl = document.getElementById('landingView');
+const appRootEl = document.getElementById('appRoot');
+
+function revealApp() {
+  landingViewEl.hidden = true;
+  appRootEl.hidden = false;
+  initAuth();
+}
+
+(async function bootstrap() {
+  const { data: { session } } = await supabaseClient.auth.getSession();
+  if (session) {
+    revealApp();
+    return;
+  }
+  document.getElementById('landingGetStartedBtn').addEventListener('click', revealApp, { once: true });
+  document.getElementById('landingNavCta').addEventListener('click', revealApp, { once: true });
+  document.getElementById('landingInstallCta').addEventListener('click', revealApp, { once: true });
+})();
 
 // ============================================================================
 // PWA — service worker registration (installability + offline app shell)
