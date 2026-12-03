@@ -1,27 +1,33 @@
-/* Drive Tracker — mobile-first redesign: dark "driving mode" screens, a
-   light "Paddock" leaderboard, pill controls, tabular mono numerals. */
+/* Drive Tracker — light "car-wash reference" redesign: white/light-grey
+   surfaces, navy text, amber accent (unchanged from the original dark
+   theme — kept for brand continuity). Every screen shares one palette
+   now; there is deliberately no more per-screen theme split (the old
+   dark app / light "Paddock" leaderboard divide is gone). A few
+   intentionally theme-INDEPENDENT dark accents remain hardcoded rather
+   than tokenized — the leaderboard's P1 card and the invite CTA button —
+   each commented where they appear. */
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  /* Surfaces (dark, default) */
-  --bg: #16181C;
-  --card: #1E2126;
-  --border: #2C3038;
-  --raised: #262A31;
-  --track: var(--border); /* segmented-control track; overridden light in .theme-light */
+  /* Surfaces */
+  --bg: #F6F7FB;
+  --card: #FFFFFF;
+  --border: #E5E7EB;
+  --raised: #EEF0F4;
+  --track: var(--border);
 
   /* Accents */
   --accent: #E0A542;
   --accent-dim: rgba(224, 165, 66, 0.14);
-  --secondary: #5B9AA8;
-  --secondary-dim: rgba(91, 154, 168, 0.14);
+  --secondary: #2E6B77;
+  --secondary-dim: rgba(46, 107, 119, 0.12);
   --danger: #D0453B;
-  --danger-dim: rgba(208, 69, 59, 0.14);
+  --danger-dim: rgba(208, 69, 59, 0.12);
 
   /* Text */
-  --text: #EDEDEA;
-  --muted: #8A8F98;
+  --text: #141B2E;
+  --muted: #6B7280;
 
   --radius: 18px;
   --radius-sm: 12px;
@@ -31,17 +37,6 @@
 
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-num: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-}
-
-/* Light theme — scoped to the Leaderboard screen only (.theme-light),
-   everything else (nav bar included) stays dark. */
-.theme-light {
-  --bg: #F4F2EC;
-  --card: #FFFFFF;
-  --border: #E6E3DA;
-  --track: #E6E3DA;
-  --text: #1B1D21;
-  --muted: #6B6F76;
 }
 
 * { box-sizing: border-box; }
@@ -266,10 +261,10 @@ body {
 .btn--block { width: 100%; }
 .btn--sm { min-height: 36px; padding: 0 14px; font-size: 0.82rem; }
 
-.btn--start { background: var(--accent); color: #16181C; border-color: var(--accent); }
+.btn--start { background: var(--accent); color: var(--text); border-color: var(--accent); }
 .btn--start:hover:not(:disabled) { opacity: 0.9; }
 
-.btn--end-trip { background: var(--accent); color: #16181C; border-color: var(--accent); }
+.btn--end-trip { background: var(--accent); color: var(--text); border-color: var(--accent); }
 .btn--end-trip:hover:not(:disabled) { opacity: 0.9; }
 
 .btn--stop { background: transparent; color: var(--danger); border-color: var(--danger); }
@@ -278,14 +273,17 @@ body {
 .btn--outline { background: transparent; color: var(--text); border-color: var(--border); }
 .btn--outline:hover:not(:disabled) { border-color: var(--muted); }
 
-.btn--secondary { background: var(--secondary); color: #16181C; border-color: var(--secondary); }
+.btn--secondary { background: var(--secondary); color: #FFFFFF; border-color: var(--secondary); }
 .btn--secondary:hover:not(:disabled) { opacity: 0.9; }
 
 .btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
 .btn--ghost:hover:not(:disabled) { border-color: var(--muted); }
 
+/* Intentionally theme-independent: a dark navy CTA for contrast, same
+   accent used by the landing page's install banner and the leaderboard's
+   P1 card below. */
 .btn--invite {
-  width: 100%; background: #16181C; color: #EDEDEA; border: none;
+  width: 100%; background: #141B2E; color: #FFFFFF; border: none;
   margin-top: 8px;
 }
 .btn--invite:hover:not(:disabled) { opacity: 0.9; }
@@ -353,7 +351,7 @@ body {
 }
 .report-btn {
   width: 48px; height: 48px; border-radius: 50%; border: none;
-  background: var(--accent); color: #16181C;
+  background: var(--accent); color: var(--text);
   display: flex; align-items: center; justify-content: center; cursor: pointer;
 }
 .report-picker { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
@@ -366,8 +364,8 @@ body {
 .report-option__icon { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .report-option__icon svg { width: 20px; height: 20px; }
 .report-option__icon--danger { background: var(--danger); color: #fff; }
-.report-option__icon--accent { background: var(--accent); color: #16181C; }
-.report-option__icon--secondary { background: var(--secondary); color: #16181C; }
+.report-option__icon--accent { background: var(--accent); color: var(--text); }
+.report-option__icon--secondary { background: var(--secondary); color: #fff; }
 
 /* ============ Bottom sheet ============ */
 .sheet {
@@ -466,10 +464,9 @@ body {
 
 /* ============ Leaflet overrides + markers ============ */
 .leaflet-container { font: inherit; background: var(--bg); }
-/* Darken the plain OSM tiles client-side — invert, then re-rotate hue back
-   to roughly true colors so water/parks don't read as hallucinogenic. */
-.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.92) saturate(0.8); }
-/* Markers/popups live outside the tile pane already, so they're unaffected. */
+/* No more dark-tile filter — plain OSM tiles read fine against a light
+   app now; the invert hack existed only to darken them for the old dark
+   theme. */
 .leaflet-popup-content-wrapper, .leaflet-popup-tip {
   background: var(--card); color: var(--text); border: 1px solid var(--border);
   box-shadow: none; border-radius: var(--radius-sm);
@@ -482,41 +479,41 @@ body {
 .avatar-pin {
   width: 44px; height: 44px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  background: #1E2126; border: 3px solid #5B9AA8;
-  color: #EDEDEA; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 0.9rem;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  background: var(--card); border: 3px solid var(--secondary);
+  color: var(--text); font-family: var(--font-num); font-weight: 700; font-size: 0.9rem;
+  filter: drop-shadow(0 1px 3px rgba(20, 27, 46, 0.25));
 }
-.avatar-pin--me { border-color: #E0A542; background: #E0A542; color: #16181C; }
+.avatar-pin--me { border-color: var(--accent); background: var(--accent); color: var(--text); }
 .avatar-pin__arrow { width: 16px; height: 16px; transition: transform 0.2s ease; }
 .avatar-label {
   position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
-  white-space: nowrap; font-size: 0.68rem; font-weight: 700; color: #EDEDEA;
-  background: #1E2126; border: 1px solid #2C3038; padding: 2px 8px; border-radius: 999px;
+  white-space: nowrap; font-size: 0.68rem; font-weight: 700; color: var(--text);
+  background: var(--card); border: 1px solid var(--border); padding: 2px 8px; border-radius: 999px;
   display: flex; align-items: center; gap: 5px;
 }
-.avatar-label__speed { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.62rem; color: #8A8F98; font-weight: 600; }
+.avatar-label__speed { font-family: var(--font-num); font-size: 0.62rem; color: var(--muted); font-weight: 600; }
 
 /* Trip route start/finish car markers (unrelated to live sharing) */
 .map-pin { position: relative; display: block; width: 34px; height: 34px; }
 .map-pin__car {
   display: flex; align-items: center; justify-content: center; width: 34px; height: 34px;
-  color: var(--pin); filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  color: var(--pin); filter: drop-shadow(0 1px 3px rgba(20, 27, 46, 0.3));
 }
 .map-pin__car svg { width: 22px; height: 22px; }
 .map-pin__label {
   position: absolute; top: 38px; left: 50%; transform: translateX(-50%); white-space: nowrap;
-  font-size: 0.7rem; font-weight: 700; color: #EDEDEA; background: #1E2126; border: 1px solid #2C3038;
+  font-size: 0.7rem; font-weight: 700; color: var(--text); background: var(--card); border: 1px solid var(--border);
   padding: 2px 8px; border-radius: 999px;
 }
 
 .report-pin {
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  background: var(--report-pin); color: #16181C; border: 2px solid #16181C;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  background: var(--report-pin); color: var(--text); border: 2px solid var(--card);
+  filter: drop-shadow(0 1px 3px rgba(20, 27, 46, 0.3));
 }
 .report-pin svg { width: 16px; height: 16px; }
 
-/* ============ Leaderboard — "Paddock" (light theme) ============ */
+/* ============ Leaderboard — "Paddock" ============ */
 .screen--leaderboard { background: var(--bg); color: var(--text); margin: 0 -16px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(96px + env(safe-area-inset-bottom, 0px)); min-height: 100vh; }
 
 .paddock-header { margin: 4px 0 16px; }
@@ -545,22 +542,24 @@ body {
 
 .leaderboard__list { margin-bottom: 18px; }
 
+/* Intentionally theme-independent: a dark navy card for contrast, same
+   accent as .btn--invite and the landing page's install banner. */
 .leader-card {
   display: flex; align-items: center; gap: 14px;
-  background: #16181C; color: #EDEDEA;
+  background: #141B2E; color: #FFFFFF;
   border-radius: var(--radius); padding: 18px; margin-bottom: 12px;
 }
 .leader-card__badge {
   display: inline-flex; align-items: center; justify-content: center;
   width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
-  background: #E0A542; color: #16181C; font-weight: 800;
+  background: #E0A542; color: #141B2E; font-weight: 800;
   font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 0.85rem;
 }
 .leader-card__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .leader-card__name { font-weight: 700; font-size: 1.05rem; }
-.leader-card__trips { font-size: 0.78rem; color: #8A8F98; }
+.leader-card__trips { font-size: 0.78rem; color: rgba(255, 255, 255, 0.65); }
 .leader-card__value { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 700; font-size: 1.35rem; white-space: nowrap; }
-.leader-card__value small { font-size: 0.6em; font-weight: 600; margin-left: 3px; color: #8A8F98; }
+.leader-card__value small { font-size: 0.6em; font-weight: 600; margin-left: 3px; color: rgba(255, 255, 255, 0.65); }
 
 .rank-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .rank-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
@@ -590,22 +589,15 @@ body {
   max-width: var(--app-max); margin: 0 auto;
   height: calc(72px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: #1E2126; border-top: 1px solid #2C3038;
+  background: var(--card); border-top: 1px solid var(--border);
   display: flex; align-items: stretch; justify-content: space-around;
 }
 .tab {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  background: transparent; border: none; color: #8A8F98; font-family: var(--font-ui);
+  background: transparent; border: none; color: var(--muted); font-family: var(--font-ui);
   font-size: 0.66rem; font-weight: 700; cursor: pointer; min-height: var(--tap);
 }
-.tab--active { color: #E0A542; }
-
-/* On the Leaderboard screen the nav bar itself goes light too — "near-black
-   bold" text only reads correctly against a light surface, not the dark
-   nav background used everywhere else. */
-.tabbar--light { background: #FFFFFF; border-top-color: #E6E3DA; }
-.tabbar--light .tab { color: #6B6F76; }
-.tabbar--light .tab--active { color: #1B1D21; }
+.tab--active { color: var(--accent); }
 
 /* ============ Auth screen ============ */
 .auth { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px 20px; margin-top: 10vh; }

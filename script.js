@@ -501,7 +501,6 @@ function showView(name) {
     view.tab.classList.toggle('tab--active', key === name);
     view.tab.setAttribute('aria-selected', String(key === name));
   }
-  tabbarEl.classList.toggle('tabbar--light', name === 'leaderboard');
 
   const finishSwitch = () => {
     currentView = name;
@@ -822,7 +821,9 @@ function renderTripRoute() {
     L.marker(latlngs[0], { icon: makeCarIcon('#E0A542', startBearing) }).bindPopup('Start')
   );
   routeLayer.addLayer(
-    L.marker(latlngs[last], { icon: makeCarIcon('#EDEDEA', finishBearing) }).bindPopup('Finish')
+    // Was near-white — invisible against the map now that it's light
+    // tiles, not the old dark-inverted ones. Navy reads clearly either way.
+    L.marker(latlngs[last], { icon: makeCarIcon('#141B2E', finishBearing) }).bindPopup('Finish')
   );
 
   tripRouteBounds = line.getBounds();
