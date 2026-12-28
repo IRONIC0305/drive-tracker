@@ -1021,23 +1021,28 @@ function randomUsername() {
 
 async function ensureProfile(session) {
   const meta = session.user.user_metadata || {};
-  const fallback = (session.user.email || '').split('@')[0] || 'Driver';
+  // Google (and OAuth generally) populates full_name/name, never
+  // display_name — check those before falling back to the email prefix.
+  const fallback = (meta.full_name || meta.name || '').trim()
+    || (session.user.email || '').split('@')[0]
+    || 'Driver';
   const displayName = (meta.display_name && meta.display_name.trim()) || fallback;
   const color = colorForUserId(session.user.id);
-  const isAnon = !!session.user.is_anonymous;
 
-  // A username typed at signup wins; a guest session gets a random one so
-  // it still has a public handle for friend search; an existing email
+  // A username typed at signup wins; anyone else who lands here with a
+  // brand-new profile — a guest, or a one-tap Google sign-in, neither of
+  // which ever had a username field to fill in — gets a random one so
+  // they're still findable by friends right away. An existing email
   // account from before this feature gets none yet (prompted later).
   const chosenUsername = (meta.username || '').trim().toLowerCase() || null;
-  let usernameToTry = chosenUsername || (isAnon ? randomUsername() : null);
+  let usernameToTry = chosenUsername || randomUsername();
   let upsertError = null;
 
   // ignoreDuplicates (on the `id` conflict) means this is a true no-op for
   // any profile that already exists — an existing user's username is never
   // silently touched here. The retry loop only ever runs for a brand-new
-  // row, and only regenerates the username when WE picked it (a guest) —
-  // a username someone typed in the signup form that happens to collide
+  // row, and only regenerates the username when WE picked it (guest/Google)
+  // — a username someone typed in the signup form that happens to collide
   // surfaces as an error instead of silently swapping their choice.
   for (let attempt = 0; attempt < 5; attempt++) {
     const { error } = await supabaseClient
@@ -1048,7 +1053,7 @@ async function ensureProfile(session) {
       );
     upsertError = error;
     if (!error) break;
-    if (error.code === '23505' && isAnon && !chosenUsername) {
+    if (error.code === '23505' && !chosenUsername) {
       usernameToTry = randomUsername();
       continue;
     }
@@ -2646,6 +2651,8 @@ const authUsernameEl = document.getElementById('authUsername');
 const authUsernameStatusEl = document.getElementById('authUsernameStatus');
 const authGuestRowEl = document.getElementById('authGuestRow');
 const authGuestBtnEl = document.getElementById('authGuestBtn');
+const authGoogleBtnEl = document.getElementById('authGoogleBtn');
+const authEmailDividerEl = document.getElementById('authEmailDivider');
 const authEmailEl = document.getElementById('authEmail');
 const authPasswordEl = document.getElementById('authPassword');
 const authErrorEl = document.getElementById('authError');
@@ -2725,17 +2732,28 @@ function maybeShowConfirmBanner() {
   stripAuthRedirectParamsFromUrl();
 }
 
-// Removes the confirmation tokens/type from the address bar once we've
-// read them, so a refresh doesn't show raw tokens or re-trigger the
-// banner. Safe to call here (not earlier): by the time loadAppData() runs,
-// the Supabase client has already finished reading whatever it needed
-// from the original URL — doing this any earlier risks wiping the hash
-// before the client gets to it. Keeps unrelated params (like ?join=CODE).
+// Removes auth tokens/type from the address bar once we've read them, so
+// a refresh doesn't show raw tokens or re-trigger the confirm banner.
+// Safe to call here (not earlier): by the time loadAppData() runs, the
+// Supabase client has already finished reading whatever it needed from
+// the original URL — doing this any earlier risks wiping the hash before
+// the client gets to it. Keeps unrelated params (like ?join=CODE).
+//
+// Covers two different places Supabase puts these: the email-confirm
+// redirect uses the query string (?type=...&code=...), while Google (and
+// OAuth generally) returns the session in the URL *hash*
+// (#access_token=...&refresh_token=...) — both need clearing.
+const AUTH_REDIRECT_PARAM_KEYS = ['type', 'code', 'access_token', 'refresh_token', 'expires_in', 'token_type', 'provider_token', 'provider_refresh_token'];
+
 function stripAuthRedirectParamsFromUrl() {
   const params = new URLSearchParams(location.search);
-  ['type', 'code', 'access_token', 'refresh_token', 'expires_in', 'token_type'].forEach((k) => params.delete(k));
+  AUTH_REDIRECT_PARAM_KEYS.forEach((k) => params.delete(k));
   const rest = params.toString();
-  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : ''));
+
+  const hashHadAuthParams = AUTH_REDIRECT_PARAM_KEYS.some((k) => location.hash.includes(k + '='));
+  const newHash = hashHadAuthParams ? '' : location.hash;
+
+  history.replaceState(null, '', location.pathname + (rest ? `?${rest}` : '') + newHash);
 }
 
 confirmBannerDismissEl.addEventListener('click', () => {
@@ -2869,6 +2887,12 @@ function setAuthMode(mode) {
   // session (a guest's own) already exists and starting ANOTHER guest
   // session here would just abandon it with no warning.
   authGuestRowEl.hidden = isSave;
+
+  // Same reasoning for Google: it's a brand-new-or-existing-account sign-in,
+  // not an upgrade path for the current guest session (that needs identity
+  // linking, which this doesn't do) — so it's hidden during Save-account too.
+  authGoogleBtnEl.hidden = isSave;
+  authEmailDividerEl.hidden = isSave;
 
   hideAuthMessage();
 }
@@ -3134,6 +3158,27 @@ authGuestBtnEl.addEventListener('click', async () => {
   }
 });
 
+// One-tap Google sign-in — redirects to Google's consent screen and back;
+// the resulting session is picked up automatically by onAuthStateChange
+// below, exactly like every other sign-in path. redirectTo preserves the
+// full current URL (including a pending ?join=CODE) for the same reason
+// the email-signup flow does — see emailRedirectTo above.
+authGoogleBtnEl.addEventListener('click', async () => {
+  hideAuthMessage();
+  authGoogleBtnEl.disabled = true;
+
+  const { error } = await supabaseClient.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: location.href },
+  });
+
+  if (error) {
+    authGoogleBtnEl.disabled = false;
+    showAuthMessage("Couldn't start Google sign-in — try again, or use email instead.");
+  }
+  // On success the browser navigates to Google immediately — nothing left to do here.
+});
+
 logoutBtnEl.addEventListener('click', async () => {
   // An anonymous session has no password/email backing it — signing out
   // destroys that identity for good, taking every trip logged under it
@@ -3154,6 +3199,11 @@ async function loadAppData(session) {
   isAnonymousUser = !!session.user.is_anonymous;
   syncGuestBanner();
   maybeShowConfirmBanner();
+  // Independent of the confirm-banner case above (which only fires for an
+  // email-confirm redirect) — this also catches a plain Google sign-in
+  // redirect, which leaves its own tokens in the URL hash with no banner
+  // involved at all. A no-op if there's nothing to clean.
+  stripAuthRedirectParamsFromUrl();
   await ensureProfile(session);
   syncUsernameBanner();
   await loadMyGroup();
@@ -3194,22 +3244,15 @@ async function initAuth() {
     showAuthScreen();
     showAuthMessage('Add your Supabase publishable key in script.js to enable login.', 'info');
   } else {
-    // No session at all — start a guest session automatically instead of
-    // gating on a login/signup form, so people can start tracking
-    // immediately. Requires Anonymous Sign-Ins enabled in the Supabase
-    // dashboard (Authentication -> Sign In / Providers -> Anonymous
-    // Sign-Ins) — falls back to the manual login/signup screen below if
-    // that's off, or the call fails for any other reason.
-    const { error } = await supabaseClient.auth.signInAnonymously();
-    if (error) {
-      showAuthScreen();
-      showAuthMessage(
-        "Guest access isn't available right now — log in or create an account instead.",
-        'info'
-      );
-    }
-    // On success, onAuthStateChange below fires with the new session and
-    // takes it from there.
+    // No session — show the actual sign-in choices (Google, email, or
+    // Continue as guest) instead of silently auto-starting a guest session.
+    // That auto-signin used to run here unconditionally, which meant a
+    // brand-new visitor never actually saw this screen at all — making
+    // Google sign-in (and email signup) effectively unreachable for anyone
+    // who hadn't first logged out of an existing guest session. Guest is
+    // still one tap away via the button below; it's just a visible choice
+    // now rather than an invisible default.
+    showAuthScreen();
   }
 
   // Fires on login, logout, token refresh, guest sign-in, and once on load.
