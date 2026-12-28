@@ -279,6 +279,10 @@ body {
 .btn--ghost { background: transparent; color: var(--text); border-color: var(--border); }
 .btn--ghost:hover:not(:disabled) { border-color: var(--muted); }
 
+.btn--google { background: var(--card); color: var(--text); border-color: var(--border); margin-bottom: 4px; }
+.btn--google:hover:not(:disabled) { border-color: var(--muted); }
+.btn--google svg { flex-shrink: 0; }
+
 /* Intentionally theme-independent: a dark navy CTA for contrast, same
    accent used by the landing page's install banner and the leaderboard's
    P1 card below. */
