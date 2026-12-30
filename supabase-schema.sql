@@ -475,3 +475,47 @@ drop policy if exists "select all trips (temporary)" on public.trips;
 create policy "select all trips (temporary)"
   on public.trips for select to authenticated
   using (true);
+
+-- ============================================================================
+-- 13. Walkie-talkie — push-to-talk voice clips, scoped to your group
+-- ============================================================================
+-- A private Storage bucket, not a public one — voices are more sensitive
+-- than location data, so clips are only ever readable by members of the
+-- group they were recorded for. Object paths are `{group_id}/{filename}`;
+-- storage.foldername(name) splits that path, and (…)[1] is the group_id
+-- segment — the same is_group_member() check every other group-scoped
+-- table already uses. Playback itself has no table of its own: the
+-- sender broadcasts a "voice" event (path + sender) on the group's
+-- existing Realtime channel, the same one location/hazard reports use —
+-- recipients download the clip straight from Storage and play it.
+
+insert into storage.buckets (id, name, public)
+values ('voice-clips', 'voice-clips', false)
+on conflict (id) do nothing;
+
+drop policy if exists "group members can upload voice clips" on storage.objects;
+drop policy if exists "group members can read voice clips" on storage.objects;
+drop policy if exists "senders can delete their own voice clips" on storage.objects;
+
+create policy "group members can upload voice clips"
+  on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'voice-clips'
+    and public.is_group_member((storage.foldername(name))[1]::uuid, auth.uid())
+  );
+
+create policy "group members can read voice clips"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'voice-clips'
+    and public.is_group_member((storage.foldername(name))[1]::uuid, auth.uid())
+  );
+
+-- Lets a sender clean up their own clip right after it plays (see
+-- script.js) instead of every clip accumulating in Storage forever.
+create policy "senders can delete their own voice clips"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id = 'voice-clips'
+    and owner = auth.uid()
+  );

@@ -102,6 +102,9 @@ const recenterBtnEl = document.getElementById('recenterBtn');
 const reportWidgetEl = document.getElementById('reportWidget');
 const reportBtnEl = document.getElementById('reportBtn');
 const reportPickerEl = document.getElementById('reportPicker');
+const pttWidgetEl = document.getElementById('pttWidget');
+const pttStatusEl = document.getElementById('pttStatus');
+const pttBtnEl = document.getElementById('pttBtn');
 
 // Usernames + friends + drive invites
 const usernameBannerEl = document.getElementById('usernameBanner');
@@ -964,6 +967,193 @@ reportPickerEl.querySelectorAll('.report-option').forEach((btn) => {
 });
 
 // ============================================================================
+// WALKIE-TALKIE  (push-to-talk voice clips, scoped to your group)
+// ----------------------------------------------------------------------------
+// Hold #pttBtn to record, release to upload + broadcast. Everyone else in
+// the group gets a "voice" broadcast on the shared group channel (see
+// joinGroupChannel() above), downloads the clip from the private
+// `voice-clips` Storage bucket, and plays it. See supabase-schema.sql
+// section 13 for the bucket + RLS this depends on.
+// ============================================================================
+
+const PTT_MAX_DURATION_MS = 15 * 1000; // a hard cap so nobody can hog the channel
+
+let mediaRecorder = null;
+let recordedChunks = [];
+let micStream = null;
+let recordingStartedAt = 0;
+let recordingTimerId = null;
+let recordingMaxTimeoutId = null;
+
+let voiceQueue = [];       // pending incoming clips: { user_id, path }
+let isPlayingVoice = false;
+
+function getSupportedMimeType() {
+  const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  return candidates.find((type) => window.MediaRecorder && MediaRecorder.isTypeSupported(type)) || '';
+}
+
+function showPttStatus(text, isTalking) {
+  pttStatusEl.innerHTML = '<span class="ptt-status__dot"></span>' + text;
+  pttStatusEl.classList.toggle('ptt-status--talking', !!isTalking);
+  pttStatusEl.hidden = false;
+}
+
+function hidePttStatus() {
+  pttStatusEl.hidden = true;
+}
+
+function updateRecordingStatus() {
+  const elapsedMs = Date.now() - recordingStartedAt;
+  const secondsLeft = Math.max(0, Math.ceil((PTT_MAX_DURATION_MS - elapsedMs) / 1000));
+  showPttStatus(`Recording… ${secondsLeft}s left`, false);
+}
+
+async function startRecording() {
+  if (mediaRecorder) return; // already recording
+
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    console.error('Mic permission failed:', err);
+    showPttStatus("Can't access your mic — check permissions.", false);
+    setTimeout(hidePttStatus, 2500);
+    return;
+  }
+
+  const mimeType = getSupportedMimeType();
+  micStream = stream;
+  recordedChunks = [];
+  recordingStartedAt = Date.now();
+
+  mediaRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+  mediaRecorder.addEventListener('dataavailable', (e) => {
+    if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+  });
+  mediaRecorder.addEventListener('stop', () => {
+    micStream.getTracks().forEach((track) => track.stop());
+    micStream = null;
+  });
+
+  mediaRecorder.start();
+  pttBtnEl.classList.add('is-recording');
+  updateRecordingStatus();
+  recordingTimerId = setInterval(updateRecordingStatus, 1000);
+  recordingMaxTimeoutId = setTimeout(stopRecordingAndSend, PTT_MAX_DURATION_MS);
+}
+
+function stopRecordingAndSend() {
+  if (!mediaRecorder) return;
+
+  clearInterval(recordingTimerId);
+  clearTimeout(recordingMaxTimeoutId);
+  pttBtnEl.classList.remove('is-recording');
+
+  const recorder = mediaRecorder;
+  mediaRecorder = null;
+
+  // Too short to be a real clip (an accidental tap) — bail without sending.
+  if (Date.now() - recordingStartedAt < 300) {
+    recorder.stop();
+    hidePttStatus();
+    return;
+  }
+
+  pttBtnEl.classList.add('is-sending');
+  pttBtnEl.disabled = true;
+  showPttStatus('Sending…', false);
+
+  recorder.addEventListener('stop', async () => {
+    try {
+      const blob = new Blob(recordedChunks, { type: recorder.mimeType || 'audio/webm' });
+      const ext = (blob.type.split('/')[1] || 'webm').split(';')[0];
+      const path = `${myGroup.id}/${currentUserId}-${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from('voice-clips')
+        .upload(path, blob, { contentType: blob.type });
+
+      if (uploadError) {
+        console.error('Voice clip upload failed:', uploadError);
+        showPttStatus("Couldn't send — try again.", false);
+        setTimeout(hidePttStatus, 2000);
+        return;
+      }
+
+      myGroupChannel.send({
+        type: 'broadcast',
+        event: 'voice',
+        payload: { user_id: currentUserId, path },
+      });
+
+      // Best-effort cleanup once everyone's had a chance to download it.
+      setTimeout(() => {
+        supabaseClient.storage.from('voice-clips').remove([path]);
+      }, 60 * 1000);
+
+      hidePttStatus();
+    } finally {
+      pttBtnEl.classList.remove('is-sending');
+      pttBtnEl.disabled = false;
+    }
+  });
+
+  recorder.stop();
+}
+
+function displayNameForUserId(userId) {
+  const member = groupMembersCache.find((m) => m.profile && m.profile.id === userId);
+  return (member && member.profile.display_name) || 'Someone';
+}
+
+function handleIncomingVoiceClip(payload) {
+  if (!payload || !payload.path || payload.user_id === currentUserId) return;
+  voiceQueue.push(payload);
+  processVoiceQueue();
+}
+
+function processVoiceQueue() {
+  if (isPlayingVoice || voiceQueue.length === 0) return;
+  isPlayingVoice = true;
+
+  const { user_id: userId, path } = voiceQueue.shift();
+  showPttStatus(`${displayNameForUserId(userId)} is talking…`, true);
+
+  supabaseClient.storage
+    .from('voice-clips')
+    .download(path)
+    .then(({ data: blob, error }) => {
+      if (error || !blob) {
+        console.error('Voice clip download failed:', error);
+        isPlayingVoice = false;
+        hidePttStatus();
+        processVoiceQueue();
+        return;
+      }
+
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      const finish = () => {
+        URL.revokeObjectURL(url);
+        isPlayingVoice = false;
+        hidePttStatus();
+        processVoiceQueue();
+      };
+      audio.addEventListener('ended', finish);
+      audio.addEventListener('error', finish);
+      audio.play().catch(finish);
+    });
+}
+
+pttBtnEl.addEventListener('pointerdown', (e) => {
+  pttBtnEl.setPointerCapture(e.pointerId);
+  startRecording();
+});
+pttBtnEl.addEventListener('pointerup', stopRecordingAndSend);
+pttBtnEl.addEventListener('pointercancel', stopRecordingAndSend);
+
+// ============================================================================
 // GROUPS & LIVE SHARING  (real — Supabase `groups`/`group_members`/`profiles`
 // tables for membership, Realtime Broadcast + Presence for live location)
 // ----------------------------------------------------------------------------
@@ -1250,6 +1440,12 @@ function joinGroupChannel(groupId) {
     updateFriendMarker(payload);
   });
 
+  // Walkie-talkie: a group member just finished a push-to-talk clip —
+  // download and play it. See submitVoiceClip() for the sending side.
+  myGroupChannel.on('broadcast', { event: 'voice' }, ({ payload }) => {
+    handleIncomingVoiceClip(payload);
+  });
+
   // Someone joining or leaving the group — refresh the member list (and
   // therefore the map markers) live, instead of only on a tab switch.
   // Requires group_members to be added to the supabase_realtime
@@ -1301,6 +1497,9 @@ function leaveGroupChannel() {
   if (friendLayer) friendLayer.clearLayers();
   roadReports = [];
   rebuildReportMarkers();
+  voiceQueue = [];
+  isPlayingVoice = false;
+  hidePttStatus();
 }
 
 // --- Group view: setup screen + in-group screen ---------------------------
@@ -1638,6 +1837,7 @@ async function onGroupChanged() {
   reportPickerEl.hidden = true;
   sheetTogglesEl.hidden = !myGroup; // nothing to share location/speed with, either
   leaderboardInviteBtnEl.hidden = !myGroup;
+  pttWidgetEl.hidden = !myGroup; // nobody to talk to without a group
 
   renderGroup();          // the Map/Group sheet
   syncShareToggleEnabled();

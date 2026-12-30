@@ -371,6 +371,32 @@ body {
 .report-option__icon--accent { background: var(--accent); color: var(--text); }
 .report-option__icon--secondary { background: var(--secondary); color: #fff; }
 
+/* Walkie-talkie: mirrors .report-widget's position on the opposite side. */
+.ptt-widget {
+  position: fixed; left: 14px;
+  bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 16; display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+}
+.ptt-btn {
+  width: 56px; height: 56px; border-radius: 50%; border: none;
+  background: var(--secondary); color: #fff;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  touch-action: none; /* a hold-gesture button — don't let scroll/zoom hijack it */
+}
+.ptt-btn.is-recording { background: var(--danger); transform: scale(1.08); }
+.ptt-btn.is-sending { opacity: 0.6; cursor: wait; }
+.ptt-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.ptt-status {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: 7px 14px; font-size: 0.8rem; font-weight: 700; color: var(--text);
+  white-space: nowrap; font-family: var(--font-num);
+}
+.ptt-status__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); flex-shrink: 0; animation: pulse-dot 1.4s ease-in-out infinite; }
+.ptt-status--talking .ptt-status__dot { background: var(--secondary); }
+
 /* ============ Bottom sheet ============ */
 .sheet {
   position: fixed; left: 0; right: 0; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 15;
